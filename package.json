@@ -38,5 +38,8 @@
     "@shelamkoff/carousel": "^2.0.0",
     "@shelamkoff/rector-model": "2.0.1",
     "dompurify": "3.4.17"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
   }
 }
