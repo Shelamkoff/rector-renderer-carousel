@@ -7,7 +7,7 @@ import {
 import { cloneEditorData } from '@shelamkoff/rector-model/shared/cloneEditorData.js'
 import { synchronousResult } from '@shelamkoff/rector-model/shared/synchronousResult.js'
 
-/** @typedef {import('../../../shared/blockDataTypes.js').CarouselOptions} DocumentOptions */
+/** @typedef {import('@shelamkoff/rector-model/shared/blockDataTypes.js').CarouselOptions} DocumentOptions */
 /** @typedef {import('@shelamkoff/carousel').CarouselOptions} RuntimeOptions */
 
 const responsiveKeys = /** @type {const} */ ([
@@ -15,14 +15,14 @@ const responsiveKeys = /** @type {const} */ ([
   'expandRatio', 'expandPeek', 'viewportHeight', 'gap', 'transitionDuration', 'ariaLabel', 'loop',
 ])
 
-/** @param {import('../../../shared/blockDataTypes.js').CarouselTransitionSetting} setting */
+/** @param {import('@shelamkoff/rector-model/shared/blockDataTypes.js').CarouselTransitionSetting} setting */
 function createTransition(setting) {
   if (typeof setting === 'string') return setting
   const { kind, ...options } = setting
   return kind === 'surface-crossfade' ? createSurfaceCrossfade(options) : createSurfacePageTurn(options)
 }
 
-/** @param {import('../../../shared/blockDataTypes.js').CarouselResponsiveSettings} settings */
+/** @param {import('@shelamkoff/rector-model/shared/blockDataTypes.js').CarouselResponsiveSettings} settings */
 function mapResponsiveSettings(settings) {
   const options = Object.fromEntries(responsiveKeys
     .filter(key => settings[key] !== undefined)

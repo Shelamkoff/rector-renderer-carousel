@@ -3,9 +3,9 @@
 /**
  * Read one renderer locale entry without observing inherited prototype values.
  * Direct renderer factories are public API and can receive arbitrary locale objects.
- * @param {Record<string, import('../../shared/localeTypes').LocaleValue> | undefined | null} locale
+ * @param {Record<string, import('@shelamkoff/rector-model/shared/localeTypes.js').LocaleValue> | undefined | null} locale
  * @param {string} key
- * @returns {import('../../shared/localeTypes').LocaleValue | undefined}
+ * @returns {import('@shelamkoff/rector-model/shared/localeTypes.js').LocaleValue | undefined}
  */
 export function localeValue(locale, key) {
   if (!locale || !Object.hasOwn(locale, key)) return undefined
@@ -14,7 +14,7 @@ export function localeValue(locale, key) {
 
 /**
  * Resolve an own string locale entry or return a fallback.
- * @param {Record<string, import('../../shared/localeTypes').LocaleValue> | undefined | null} locale
+ * @param {Record<string, import('@shelamkoff/rector-model/shared/localeTypes.js').LocaleValue> | undefined | null} locale
  * @param {string} key
  * @param {string} fallback
  * @returns {string}
@@ -26,7 +26,7 @@ export function localeText(locale, key, fallback) {
 
 /**
  * Resolve an own plural-form locale entry without inherited categories.
- * @param {Record<string, import('../../shared/localeTypes').LocaleValue> | undefined | null} locale
+ * @param {Record<string, import('@shelamkoff/rector-model/shared/localeTypes.js').LocaleValue> | undefined | null} locale
  * @param {string} key
  * @param {number} count
  * @param {string} fallback
