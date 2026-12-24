@@ -14,6 +14,42 @@ const styles = registerBundledRendererStyle(new URL('./styles.css?no-inline', im
 const markupControlNames = new Set(['arrows', 'dots', 'thumbnails'])
 
 /**
+ * Watch geometry only during playback. A page may show several originals
+ * and inert loop copies, so the active index alone cannot decide visibility.
+ * @param {HTMLVideoElement} video
+ * @param {HTMLElement} figure
+ * @param {() => Carousel | null} getCarousel
+ */
+function managePlayback(video, figure, getCarousel) {
+  /** @type {(() => void) | undefined} */
+  let unsubscribe
+  function stopWatching() {
+    unsubscribe?.()
+    unsubscribe = undefined
+  }
+  /** @param {import('@shelamkoff/carousel').CarouselRenderState | null} frame */
+  function checkVisibility(frame) {
+    if (!frame?.viewportSize || video.paused || video.parentNode !== figure) return
+    const original = frame.slides.find(slot => !slot.isCopy && slot.element.contains(figure))
+    if (original?.visible === 0) video.pause()
+  }
+  function onPlay() {
+    const carousel = getCarousel()
+    if (!carousel || video.paused || unsubscribe) return
+    unsubscribe = carousel.on('render', checkVisibility)
+    checkVisibility(carousel.getRenderState())
+  }
+  video.addEventListener('play', onPlay)
+  video.addEventListener('pause', stopWatching)
+  return () => {
+    stopWatching()
+    video.removeEventListener('play', onPlay)
+    video.removeEventListener('pause', stopWatching)
+    if (video.parentNode === figure) video.pause()
+  }
+}
+
+/**
  * Create the mixed-media carousel renderer and own its Carousel instances.
  * @param {string} classPrefix
  * @param {Record<string, import('@shelamkoff/rector-model/shared/localeTypes.js').LocaleValue>} locale
@@ -32,7 +68,7 @@ export function createCarouselRenderer(classPrefix, locale, config) {
   /** @type {WeakMap<HTMLElement, CarouselResources>} */
   const instances = new WeakMap()
   /** @param {string} key @param {string} fallback */
-  const t = (key, fallback) => localeText(locale, `renderer.carousel.${key}`, fallback)
+  const t = (key, fallback) => localeText(locale, `renderer.carousel.${key}`, fallback).trim() || fallback
 
   /** @param {HTMLElement} element */
   function destroy(element) {
@@ -67,7 +103,7 @@ export function createCarouselRenderer(classPrefix, locale, config) {
       const resources = { carousel: null, staticSlides: new Set(), ownerDocument, contentStyleScopeId }
       instances.set(root, resources)
       root.className = p
-      const label = options.ariaLabel ?? (t('label', 'Content carousel').trim() || 'Content carousel')
+      const label = options.ariaLabel ?? t('label', 'Content carousel')
       root.setAttribute('aria-label', label)
       const fixedRatio = options.aspectRatio && options.aspectRatio !== 'auto' ? options.aspectRatio : null
       if (fixedRatio) {
@@ -118,7 +154,7 @@ export function createCarouselRenderer(classPrefix, locale, config) {
             setSafeUrlAttribute(video, 'poster', slide.poster || '', 'media')
             video.setAttribute('aria-label', slide.alt || t('video', 'Video slide'))
             figure.insertBefore(video, caption ?? null)
-            cleanup = () => { if (video.parentNode === figure) video.pause() }
+            cleanup = managePlayback(video, figure, () => ownerIsCurrent() ? resources.carousel : null)
           } else {
             const html = ownerDocument.createElement('div')
             html.className = classes('__html')
@@ -191,12 +227,20 @@ export function createCarouselRenderer(classPrefix, locale, config) {
         root.querySelector('.carousel__arrow--next')?.setAttribute('aria-label', t('next', 'Next slide'))
 
         const pageLabel = options.pagination ? t('page', 'Go to page') : null
+        const pageStatus = options.pagination ? t('pageStatus', pageLabel === 'Go to page'
+          ? 'Page {current} of {total}' : pageLabel + ' {current} / {total}') : ''
         const slideLabel = options.thumbnails ? t('slide', 'Go to slide') : null
         if (pageLabel !== null || slideLabel !== null) {
           const labelControls = () => {
             if (!ownerIsCurrent()) return
-            if (pageLabel !== null) root.querySelectorAll('button.carousel__dot').forEach((dot, index) =>
-              dot.setAttribute('aria-label', `${pageLabel} ${index + 1}`))
+            if (pageLabel !== null) {
+              const dots = root.querySelectorAll('.carousel__dots > .carousel__dot')
+              dots.forEach((dot, index) => {
+                const label = dot.tagName === 'BUTTON' ? pageLabel + ' ' + (index + 1)
+                  : pageStatus.replaceAll('{current}', String(index + 1)).replaceAll('{total}', String(dots.length))
+                dot.setAttribute('aria-label', label)
+              })
+            }
             if (slideLabel !== null) root.querySelectorAll('.carousel__thumb').forEach((thumb, index) =>
               thumb.setAttribute('aria-label', `${slideLabel} ${index + 1}`))
           }
